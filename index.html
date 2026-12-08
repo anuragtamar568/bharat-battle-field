@@ -1,0 +1,255 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BHARAT BATTLE FIELD | BBF</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#111;color:white;font-family:Arial,sans-serif}
+canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.top{display:flex;justify-content:space-between;padding:15px;align-items:flex-start}
+.logo{font-size:22px;font-weight:900;color:#ffb52e;text-shadow:0 2px 5px #000}
+.info{background:#111b;padding:10px 16px;border:1px solid #ffffff44;border-radius:10px}
+#health{color:#5cff75;font-weight:bold}
+#message{position:absolute;top:48%;width:100%;text-align:center;font-size:24px;font-weight:bold;text-shadow:0 3px 6px black}
+#cross{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:25px;color:white}
+#start{position:fixed;inset:0;background:#06101edc;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;z-index:5}
+#start h1{font-size:clamp(28px,6vw,55px);color:#ffb52e;margin:10px}
+#start button,#fire{background:#f5a900;color:#151515;border:0;border-radius:10px;padding:15px 28px;font-size:18px;font-weight:bold;cursor:pointer}
+#help{color:#ddd;line-height:1.8;padding:15px}
+#mobile{display:none;position:fixed;bottom:20px;left:15px;right:15px;justify-content:space-between;pointer-events:none}
+.pad{display:grid;grid-template-columns:repeat(3,48px);gap:5px;pointer-events:auto}
+.pad button{height:45px;background:#152b44cc;color:white;border:1px solid #fff8;border-radius:8px;font-size:20px}
+#fire{pointer-events:auto;align-self:end;border-radius:50%;width:75px;height:75px;padding:0}
+@media(pointer:coarse){#mobile{display:flex}}
+</style>
+</head>
+<body>
+<div id="hud">
+ <div class="top">
+  <div class="logo">🇮🇳 BHARAT BATTLE FIELD</div>
+  <div class="info">ENEMIES: <span id="kills">0</span>/10<br>HEALTH: <span id="health">100</span>%</div>
+ </div>
+ <div id="cross">+</div>
+ <div id="message">SURVIVE THE BATTLE</div>
+</div>
+
+<div id="mobile">
+ <div class="pad">
+  <span></span><button data-key="w">▲</button><span></span>
+  <button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button>
+ </div>
+ <button id="fire">FIRE</button>
+</div>
+
+<div id="start">
+ <div style="font-size:55px">🇮🇳</div>
+ <h1>BHARAT BATTLE FIELD</h1>
+ <p>INDIAN 3D BATTLE EXPERIENCE</p>
+ <div id="help">
+  W A S D – Move<br>
+  Mouse – Look around<br>
+  Click – Shoot<br>
+  Defeat all 10 enemy bots!
+ </div>
+ <button id="play">START BATTLE</button>
+</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8bc9ed);
+scene.fog = new THREE.Fog(0x8bc9ed,55,145);
+
+const camera = new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,300);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x52633b,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.5);
+sun.position.set(-35,60,25);
+sun.castShadow=true;
+scene.add(sun);
+
+const mat=(color)=>new THREE.MeshStandardMaterial({color,roughness:.9});
+const green=mat(0x638d42),brown=mat(0x8c5730),brick=mat(0xa75d35);
+const dark=mat(0x343b32),skin=mat(0xd99c68),blue=mat(0x1764b2);
+
+function box(x,y,z,sx,sy,sz,material){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);
+ m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
+}
+
+// Indian village battlefield
+box(0,-.5,0,180,1,180,green);
+
+// Village roads
+box(0,.02,0,10,.04,180,mat(0x9d967e));
+box(0,.03,0,180,.04,9,mat(0x9d967e));
+
+// Village houses
+for(let i=0;i<18;i++){
+ const x=(Math.random()-.5)*115;
+ const z=(Math.random()-.5)*115;
+ if(Math.abs(x)<13&&Math.abs(z)<13)continue;
+ const w=6+Math.random()*5,h=3+Math.random()*2;
+ box(x,h/2,z,w,h,w,brick);
+ const roof=box(x,h+0.25,z,w+1,.5,w+1,mat(0x653b2c));
+ roof.rotation.y=Math.random()*.4;
+ box(x,h/2,z+w/2+.03,1.2,2,.12,mat(0x30241c));
+}
+
+// Trees
+for(let i=0;i<65;i++){
+ const x=(Math.random()-.5)*155,z=(Math.random()-.5)*155;
+ if(Math.abs(x)<16&&Math.abs(z)<16)continue;
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.25,.4,2.5,7),brown);
+ trunk.position.set(x,1.25,z);trunk.castShadow=true;scene.add(trunk);
+ const leaves=new THREE.Mesh(new THREE.SphereGeometry(1.8,8,7),mat(0x275e2c));
+ leaves.position.set(x,3.4,z);leaves.castShadow=true;scene.add(leaves);
+}
+
+// Player
+const player=new THREE.Group();
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,4,8),blue);
+body.position.y=1.15;body.castShadow=true;player.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.32,16,12),skin);
+head.position.y=2;player.add(head);
+const gun=box(0,1.35,-.65,.18,.18,1, dark);
+player.add(gun);
+scene.add(player);
+player.position.set(0,0,0);
+
+// Enemy bots
+const enemies=[];
+const enemyMat=mat(0x9c2924);
+for(let i=0;i<10;i++){
+ const e=new THREE.Group();
+ const b=new THREE.Mesh(new THREE.CapsuleGeometry(.45,.9,4,8),enemyMat);
+ b.position.y=1.1;e.add(b);
+ const h=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),skin);
+ h.position.y=1.95;e.add(h);
+ e.position.set((Math.random()-.5)*75,0,(Math.random()-.5)*75);
+ if(e.position.length()<18)e.position.x+=25;
+ scene.add(e);enemies.push({group:e,alive:true});
+}
+
+// Camera and controls
+let yaw=0,pitch=.12,started=false,health=100,kills=0;
+const keys={};
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+
+renderer.domElement.addEventListener('click',()=>{
+ if(started && matchMedia('(pointer:fine)').matches)
+  renderer.domElement.requestPointerLock?.();
+});
+addEventListener('mousemove',e=>{
+ if(document.pointerLockElement===renderer.domElement){
+  yaw-=e.movementX*.003;
+  pitch=Math.max(-.25,Math.min(.65,pitch+e.movementY*.002));
+ }
+});
+
+// Touch camera swipe
+let touchX=null,touchY=null;
+renderer.domElement.addEventListener('touchstart',e=>{
+ if(e.touches.length){touchX=e.touches[0].clientX;touchY=e.touches[0].clientY}
+},{passive:true});
+renderer.domElement.addEventListener('touchmove',e=>{
+ if(e.touches.length && touchX!==null){
+  const t=e.touches[0];
+  if(t.clientX>innerWidth*.35){
+   yaw-=(t.clientX-touchX)*.006;
+   pitch=Math.max(-.25,Math.min(.65,pitch+(t.clientY-touchY)*.003));
+  }
+  touchX=t.clientX;touchY=t.clientY;
+ }
+},{passive:true});
+renderer.domElement.addEventListener('touchend',()=>{touchX=null;touchY=null});
+
+document.querySelectorAll('[data-key]').forEach(btn=>{
+ const k=btn.dataset.key;
+ btn.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>keys[k]=false));
+});
+
+function shoot(){
+ if(!started)return;
+ const ray=new THREE.Raycaster();
+ ray.setFromCamera(new THREE.Vector2(0,0),camera);
+ const targets=enemies.filter(e=>e.alive).map(e=>e.group.children[0]);
+ const hits=ray.intersectObjects(targets,false);
+ if(hits.length){
+  const obj=hits[0].object;
+  const enemy=enemies.find(e=>e.group.children[0]===obj);
+  if(enemy){
+   enemy.alive=false;scene.remove(enemy.group);kills++;
+   document.getElementById('kills').textContent=kills;
+   document.getElementById('message').textContent=kills===10?'🏆 YOU WIN!':'ENEMY ELIMINATED!';
+  }
+ }
+}
+addEventListener('mousedown',e=>{if(e.button===0)shoot()});
+document.getElementById('fire').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});
+
+document.getElementById('play').onclick=()=>{
+ started=true;document.getElementById('start').style.display='none';
+ document.getElementById('message').textContent='GOOD LUCK, SOLDIER!';
+};
+
+const clock=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);
+ if(started){
+  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  const move=new THREE.Vector3();
+  if(keys.w)move.add(forward);
+  if(keys.s)move.sub(forward);
+  if(keys.d)move.add(right);
+  if(keys.a)move.sub(right);
+  if(move.lengthSq()>0){
+   move.normalize();
+   player.position.addScaledVector(move,dt*10);
+   player.rotation.y=Math.atan2(-move.x,-move.z);
+  }
+  player.position.x=THREE.MathUtils.clamp(player.position.x,-82,82);
+  player.position.z=THREE.MathUtils.clamp(player.position.z,-82,82);
+
+  // Bot movement
+  enemies.forEach(e=>{
+   if(!e.alive)return;
+   const d=player.position.clone().sub(e.group.position);
+   if(d.length()>3){
+    d.normalize();e.group.position.addScaledVector(d,dt*1.5);
+    e.group.rotation.y=Math.atan2(-d.x,-d.z);
+   }
+  });
+ }
+ const target=new THREE.Vector3(player.position.x,1.4,player.position.z);
+ const offset=new THREE.Vector3(Math.sin(yaw)*7,3.2+pitch*3,Math.cos(yaw)*7);
+ camera.position.copy(target).add(offset);
+ camera.lookAt(target);
+ renderer.render(scene,camera);
+}
+animate();
+
+document.getElementById('health').textContent=health;
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
